@@ -16,24 +16,17 @@ const hideInputError = (formElement, inputElement, settings) => {
   }
 };
 
-const getCustomErrorMessage = (inputElement) => {
-  return inputElement.dataset.errorMessage || null;
-};
-
 const checkInputValidity = (formElement, inputElement, settings) => {
+  // Сначала сбрасываем старую пользовательскую ошибку.
+  inputElement.setCustomValidity('');
+  if (inputElement.validity.patternMismatch) {
+    inputElement.setCustomValidity(inputElement.dataset.errorMessage || 'Проверьте формат поля.');
+  }
+
   if (!inputElement.validity.valid) {
-    let errorMessage = inputElement.validationMessage;
-
-    const customMessage = getCustomErrorMessage(inputElement);
-    if (customMessage && (inputElement.validity.patternMismatch || inputElement.validity.valueMissing)) {
-      errorMessage = customMessage;
-    }
-
-    showInputError(formElement, inputElement, errorMessage, settings);
-    return false;
+    showInputError(formElement, inputElement, inputElement.validationMessage, settings);
   } else {
     hideInputError(formElement, inputElement, settings);
-    return true;
   }
 };
 
@@ -54,7 +47,7 @@ const enableSubmitButton = (buttonElement, settings) => {
 };
 
 const toggleButtonState = (inputList, buttonElement, settings) => {
-  if (hasInvalidInput(inputList)) {
+  if (buttonElement.dataset.loading === "true" || hasInvalidInput(inputList)) {
     disableSubmitButton(buttonElement, settings);
   } else {
     enableSubmitButton(buttonElement, settings);
@@ -80,6 +73,7 @@ export const clearValidation = (formElement, settings) => {
   const buttonElement = formElement.querySelector(settings.submitButtonSelector);
 
   inputList.forEach((inputElement) => {
+    inputElement.setCustomValidity('');
     hideInputError(formElement, inputElement, settings);
   });
 

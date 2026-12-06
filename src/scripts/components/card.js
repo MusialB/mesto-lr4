@@ -13,8 +13,10 @@ export const deleteCard = async (cardId, cardElement, deleteFromServer) => {
   try {
     await deleteFromServer(cardId);
     cardElement.remove();
+    return true;
   } catch (err) {
     console.error("Ошибка при удалении карточки:", err);
+    return false;
   }
 };
 

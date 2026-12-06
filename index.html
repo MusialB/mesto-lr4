@@ -3,6 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
+  <link rel="icon" href="data:,">
   <meta name="viewport"
     content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0" />
   <meta http-equiv="X-UA-Compatible" content="ie=edge" />
@@ -77,6 +78,14 @@
               placeholder="Ссылка на картинку" required />
             <span class="popup__error" id="place-link-error"></span>
           </label>
+          <label class="popup__label">
+            <input type="text" name="place-tags" id="place-tags" class="popup__input"
+              placeholder="#алтай, #горы" required
+              pattern="^#([a-zA-Zа-яА-ЯёЁ0-9_]+)(\s*,\s*#[a-zA-Zа-яА-ЯёЁ0-9_]+)*$"
+              data-error-message="Формат: #алтай, #горы" aria-label="Хештеги карточки"
+              aria-describedby="place-tags-error" />
+            <span class="popup__error" id="place-tags-error" aria-live="polite"></span>
+          </label>
           <button type="submit" class="button popup__button popup__button_disabled" disabled>
             Создать
           </button>
@@ -96,7 +105,7 @@
         <button type="button" class="popup__close"></button>
         <h3 class="popup__title">Вы уверены?</h3>
         <form class="popup__form" name="remove-card" novalidate>
-          <button type="submit" class="button popup__button">
+          <button type="submit" class="button popup__button popup__button_disabled" disabled>
             Да
           </button>
         </form>
@@ -144,6 +153,7 @@
           <p class="card__like-count"></p>
         </div>
       </div>
+      <div class="card__tags" aria-label="Хештеги"></div>
     </li>
   </template>
   <template id="popup-info-definition-template">

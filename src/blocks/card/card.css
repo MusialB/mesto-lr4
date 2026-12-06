@@ -8,6 +8,7 @@
 @import url('./__control-button/_type/card__control-button_type_delete.css');
 @import url('./__control-button/_type/card__control-button_type_info.css');
 @import url('./__title/card__title.css');
+@import url('./__tags/card__tags.css');
 
 .card {
   font-family: 'Inter', Arial, sans-serif;

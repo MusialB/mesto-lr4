@@ -10,6 +10,7 @@ import { getUserInfo, getCardList, setUserInfo, setUserAvatar, addCard, changeLi
 import { createCardElement, deleteCard, likeCard } from "./components/card.js";
 import { openModalWindow, closeModalWindow, setCloseModalWindowEventListeners } from "./components/modal.js";
 import { enableValidation, clearValidation } from "./components/validation.js";
+import { parseTags, saveTags, getTags, removeTags, renderTags } from "./components/tagsValidator.js";
 
 const validationSettings = {
   formSelector: ".popup__form",
@@ -33,6 +34,7 @@ const cardFormModalWindow = document.querySelector(".popup_type_new-card");
 const cardForm = cardFormModalWindow.querySelector(".popup__form");
 const cardNameInput = cardForm.querySelector(".popup__input_type_card-name");
 const cardLinkInput = cardForm.querySelector(".popup__input_type_url");
+const cardTagsInput = cardForm.querySelector("#place-tags");
 
 const imageModalWindow = document.querySelector(".popup_type_image");
 const imageElement = imageModalWindow.querySelector(".popup__image");
@@ -96,10 +98,21 @@ const handlePreviewPicture = ({ name, link }) => {
 const setButtonLoading = (button, isLoading, defaultText, loadingText) => {
   if (isLoading) {
     button.textContent = loadingText;
+    button.dataset.loading = "true";
     button.disabled = true;
   } else {
     button.textContent = defaultText;
-    button.disabled = false;
+    delete button.dataset.loading;
+    const form = button.form;
+    const inputs = form.querySelectorAll(validationSettings.inputSelector);
+    if (inputs.length === 0) {
+      button.disabled = false;
+      button.classList.remove(validationSettings.inactiveButtonClass);
+    } else if (form.closest(".popup").classList.contains("popup_is-opened")) {
+      inputs.forEach((input) => input.dispatchEvent(new Event("input")));
+    } else {
+      clearValidation(form, validationSettings);
+    }
   }
 };
 
@@ -117,8 +130,8 @@ const handleInfoClick = async (cardId) => {
 
     if (!card) return;
 
-    cardInfoModalInfoList.innerHTML = "";
-    cardInfoModalUserList.innerHTML = "";
+    cardInfoModalInfoList.replaceChildren();
+    cardInfoModalUserList.replaceChildren();
 
     cardInfoModalInfoList.append(
       createInfoItem("Описание:", card.name)
@@ -152,6 +165,7 @@ const handleInfoClick = async (cardId) => {
 const handleProfileFormSubmit = async (evt) => {
   evt.preventDefault();
   const submitButton = profileForm.querySelector(".popup__button");
+  if (submitButton.disabled || submitButton.dataset.loading === "true" || !evt.currentTarget.checkValidity()) return;
   const defaultText = submitButton.textContent;
 
   setButtonLoading(submitButton, true, defaultText, "Сохранение...");
@@ -174,6 +188,7 @@ const handleProfileFormSubmit = async (evt) => {
 const handleAvatarFormSubmit = async (evt) => {
   evt.preventDefault();
   const submitButton = avatarForm.querySelector(".popup__button");
+  if (submitButton.disabled || submitButton.dataset.loading === "true" || !evt.currentTarget.checkValidity()) return;
   const defaultText = submitButton.textContent;
 
   setButtonLoading(submitButton, true, defaultText, "Сохранение...");
@@ -194,17 +209,19 @@ const handleAvatarFormSubmit = async (evt) => {
 const handleCardFormSubmit = async (evt) => {
   evt.preventDefault();
   const submitButton = cardForm.querySelector(".popup__button");
+  if (submitButton.disabled || submitButton.dataset.loading === "true" || !evt.currentTarget.checkValidity()) return;
   const defaultText = submitButton.textContent;
 
   setButtonLoading(submitButton, true, defaultText, "Создание...");
 
   try {
+    const tags = parseTags(cardTagsInput.value);
     const newCard = await addCard({
       name: cardNameInput.value,
       link: cardLinkInput.value,
     });
-    placesWrap.prepend(
-      createCardElement(newCard, {
+    saveTags(newCard._id, tags);
+    const cardElement = createCardElement(newCard, {
         onPreviewPicture: handlePreviewPicture,
         onLikeIcon: (cardId, likeButton, likeCountElement, isLiked) =>
           likeCard(cardId, likeButton, likeCountElement, isLiked, changeLikeCardStatus),
@@ -213,8 +230,9 @@ const handleCardFormSubmit = async (evt) => {
         },
         onInfoClick: handleInfoClick,
         currentUserId,
-      })
-    );
+      });
+    renderTags(cardElement, tags);
+    placesWrap.prepend(cardElement);
     closeModalWindow(cardFormModalWindow);
     cardForm.reset();
     clearValidation(cardForm, validationSettings);
@@ -228,12 +246,15 @@ const handleCardFormSubmit = async (evt) => {
 const handleRemoveCardSubmit = async (evt) => {
   evt.preventDefault();
   const submitButton = removeCardForm.querySelector(".popup__button");
+  if (submitButton.disabled || submitButton.dataset.loading === "true" || !evt.currentTarget.checkValidity()) return;
   const defaultText = submitButton.textContent;
 
   setButtonLoading(submitButton, true, defaultText, "Удаление...");
 
   try {
-    await deleteCard(cardToDeleteId, cardToDeleteElement, deleteCardFromServer);
+    const deleted = await deleteCard(cardToDeleteId, cardToDeleteElement, deleteCardFromServer);
+    if (!deleted) return;
+    removeTags(cardToDeleteId);
     closeModalWindow(removeCardModalWindow);
     cardToDeleteId = null;
     cardToDeleteElement = null;
@@ -282,8 +303,7 @@ Promise.all([getCardList(), getUserInfo()])
     profileAvatar.style.backgroundImage = `url(${userData.avatar})`;
 
     cards.forEach((card) => {
-      placesWrap.append(
-        createCardElement(card, {
+      const cardElement = createCardElement(card, {
           onPreviewPicture: handlePreviewPicture,
           onLikeIcon: (cardId, likeButton, likeCountElement, isLiked) =>
             likeCard(cardId, likeButton, likeCountElement, isLiked, changeLikeCardStatus),
@@ -292,8 +312,9 @@ Promise.all([getCardList(), getUserInfo()])
           },
           onInfoClick: handleInfoClick,
           currentUserId,
-        })
-      );
+        });
+      renderTags(cardElement, getTags(card._id));
+      placesWrap.append(cardElement);
     });
   })
   .catch((err) => {
